@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookings - Hotel Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">Hotel Manager</h1>
+            <ul class="nav-links">
+                <li><a href="/" class="nav-link">Home</a></li>
+                <li><a href="/guests" class="nav-link">Guests</a></li>
+                <li><a href="/rooms" class="nav-link">Rooms</a></li>
+                <li><a href="/bookings" class="nav-link active">Bookings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-section">
+            <h2>Booking Management</h2>
+            
+            <div class="form-section">
+                <h3>Create New Booking</h3>
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label for="guest-id">Guest *</label>
+                        <select id="guest-id" required>
+                            <option value="">Select Guest</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="room-id">Room *</label>
+                        <select id="room-id" required>
+                            <option value="">Select Room</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="check-in-date">Check-in Date *</label>
+                        <input type="date" id="check-in-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="check-out-date">Check-out Date *</label>
+                        <input type="date" id="check-out-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="number-of-guests">Number of Guests *</label>
+                        <input type="number" id="number-of-guests" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <select id="status">
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Create Booking</button>
+                    <button type="reset" class="btn btn-secondary">Clear</button>
+                </form>
+            </div>
+
+            <div class="table-section">
+                <h3>Booking List</h3>
+                <div id="message" class="message"></div>
+                <table id="bookings-table" class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Guest</th>
+                            <th>Room</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Guests</th>
+                            <th>Total Price</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookings-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/booking.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">Hotel Manager</h1>
+            <ul class="nav-links">
+                <li><a href="/" class="nav-link active">Home</a></li>
+                <li><a href="/guests" class="nav-link">Guests</a></li>
+                <li><a href="/rooms" class="nav-link">Rooms</a></li>
+                <li><a href="/bookings" class="nav-link">Bookings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="home-section">
+            <h2>Welcome to Hotel Management System</h2>
+            <p>Manage your hotel operations efficiently with our comprehensive management system.</p>
+            
+            <div class="dashboard">
+                <div class="stat-card" id="guests-stat">
+                    <h3>Total Guests</h3>
+                    <p class="stat-number">0</p>
+                </div>
+                <div class="stat-card" id="rooms-stat">
+                    <h3>Total Rooms</h3>
+                    <p class="stat-number">0</p>
+                </div>
+                <div class="stat-card" id="bookings-stat">
+                    <h3>Total Bookings</h3>
+                    <p class="stat-number">0</p>
+                </div>
+                <div class="stat-card" id="available-stat">
+                    <h3>Available Rooms</h3>
+                    <p class="stat-number">0</p>
+                </div>
+            </div>
+
+            <div class="features">
+                <h3>Features</h3>
+                <ul>
+                    <li><strong>Guest Management:</strong> Add, update, and manage guest information</li>
+                    <li><strong>Room Management:</strong> Track room inventory, availability, and pricing</li>
+                    <li><strong>Booking System:</strong> Create and manage bookings with automated availability checks</li>
+                    <li><strong>Real-time Updates:</strong> View real-time status of rooms and bookings</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load dashboard statistics
+        async function loadDashboard() {
+            try {
+                const guestsRes = await fetch('/api/guests');
+                const guestsData = await guestsRes.json();
+                document.querySelector('#guests-stat .stat-number').textContent = guestsData.data?.length || 0;
+
+                const roomsRes = await fetch('/api/rooms');
+                const roomsData = await roomsRes.json();
+                const totalRooms = roomsData.data?.length || 0;
+                document.querySelector('#rooms-stat .stat-number').textContent = totalRooms;
+
+                const bookingsRes = await fetch('/api/bookings');
+                const bookingsData = await bookingsRes.json();
+                document.querySelector('#bookings-stat .stat-number').textContent = bookingsData.data?.length || 0;
+
+                // Calculate available rooms
+                const availableRooms = roomsData.data?.filter(room => room.status === 'available').length || 0;
+                document.querySelector('#available-stat .stat-number').textContent = availableRooms;
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Load dashboard on page load
+        window.addEventListener('load', loadDashboard);
+    </script>
+</body>
+</html>
