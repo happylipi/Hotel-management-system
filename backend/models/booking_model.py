@@ -1,5 +1,6 @@
 from backend.database.db import execute_query, execute_update
 from datetime import datetime
+import sqlite3
 
 class Booking:
     def __init__(self, guest_id, room_id, check_in_date, check_out_date, number_of_guests, 
@@ -16,28 +17,33 @@ class Booking:
 
     def save(self):
         """Save booking to database (insert or update)."""
-        if self.id:
-            # Update existing booking
-            query = """
-                UPDATE bookings 
-                SET guest_id = ?, room_id = ?, check_in_date = ?, check_out_date = ?, 
-                    number_of_guests = ?, total_price = ?, status = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            """
-            execute_update(query, (self.guest_id, self.room_id, self.check_in_date, self.check_out_date,
-                                 self.number_of_guests, self.total_price, self.status, self.notes, self.id))
-            return self.id
-        else:
-            # Insert new booking
-            query = """
-                INSERT INTO bookings (guest_id, room_id, check_in_date, check_out_date, 
-                                     number_of_guests, total_price, status, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """
-            self.id = execute_update(query, (self.guest_id, self.room_id, self.check_in_date, 
-                                            self.check_out_date, self.number_of_guests, 
-                                            self.total_price, self.status, self.notes))
-            return self.id
+        try:
+            if self.id:
+                # Update existing booking
+                query = """
+                    UPDATE bookings 
+                    SET guest_id = ?, room_id = ?, check_in_date = ?, check_out_date = ?, 
+                        number_of_guests = ?, total_price = ?, status = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """
+                execute_update(query, (self.guest_id, self.room_id, self.check_in_date, self.check_out_date,
+                                     self.number_of_guests, self.total_price, self.status, self.notes, self.id))
+                return self.id
+            else:
+                # Insert new booking
+                query = """
+                    INSERT INTO bookings (guest_id, room_id, check_in_date, check_out_date, 
+                                         number_of_guests, total_price, status, notes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """
+                self.id = execute_update(query, (self.guest_id, self.room_id, self.check_in_date, 
+                                                self.check_out_date, self.number_of_guests, 
+                                                self.total_price, self.status, self.notes))
+                return self.id
+        except sqlite3.IntegrityError as e:
+            raise ValueError(f"Database constraint error: {str(e)}")
+        except Exception as e:
+            raise ValueError(f"Error saving booking: {str(e)}")
 
     def delete(self):
         """Delete booking from database."""

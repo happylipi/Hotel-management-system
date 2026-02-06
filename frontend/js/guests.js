@@ -1,204 +1,187 @@
-// API URLs
-const API_BASE = '/api';
-const GUESTS_URL = `${API_BASE}/guests`;
+// Guests Management
+let editingGuestId = null;
 
 // DOM Elements
+const addGuestBtn = document.getElementById('add-guest-btn');
+const guestFormModal = document.getElementById('guest-form-modal');
 const guestForm = document.getElementById('guest-form');
-const messageDiv = document.getElementById('message');
+const closeFormBtn = document.getElementById('close-form');
+const cancelFormBtn = document.getElementById('cancel-form');
 const guestsTbody = document.getElementById('guests-tbody');
+const deleteModal = document.getElementById('delete-modal');
+const confirmDeleteBtn = document.getElementById('confirm-delete');
+const cancelDeleteBtn = document.getElementById('cancel-delete');
+
+let deleteGuestId = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     loadGuests();
-    guestForm.addEventListener('submit', handleAddGuest);
+    setupEventListeners();
 });
+
+function setupEventListeners() {
+    addGuestBtn.addEventListener('click', () => openForm());
+    guestForm.addEventListener('submit', handleSaveGuest);
+    closeFormBtn.addEventListener('click', () => closeForm());
+    cancelFormBtn.addEventListener('click', () => closeForm());
+    cancelDeleteBtn.addEventListener('click', () => closeDeleteModal());
+    confirmDeleteBtn.addEventListener('click', () => confirmDelete());
+}
 
 // Load all guests
 async function loadGuests() {
     try {
-        const response = await fetch(GUESTS_URL);
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            displayGuests(data.data || []);
+        const response = await apiRequest('/guests');
+        const guestsRaw = response && typeof response === 'object' ? (response.data ?? response) : response;
+        const guests = Array.isArray(guestsRaw) ? guestsRaw : [];
+
+        if (guests.length === 0) {
+            guestsTbody.innerHTML = '<tr class="no-data-row"><td colspan="5">No guests found</td></tr>';
+            return;
+        }
+
+        // Build rows defensively
+        const rows = [];
+        for (const guest of guests) {
+            try {
+                const id = guest.id || '';
+                const name = ((guest.first_name || '') + ' ' + (guest.last_name || '')).trim() || '';
+                const email = guest.email || '';
+                const phone = guest.phone || '';
+
+                rows.push(`
+                    <tr>
+                        <td>${id}</td>
+                        <td>${name}</td>
+                        <td>${email}</td>
+                        <td>${phone}</td>
+                        <td class="actions">
+                            <button class="btn btn-sm btn-info" onclick="editGuest(${id})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteGuest(${id})">Delete</button>
+                        </td>
+                    </tr>
+                `);
+            } catch (e) {
+                console.warn('Skipping invalid guest row', e, guest);
+            }
+        }
+
+        if (rows.length === 0) {
+            guestsTbody.innerHTML = '<tr class="no-data-row"><td colspan="5">No guests found</td></tr>';
         } else {
-            showMessage('Error loading guests', 'error');
+            guestsTbody.innerHTML = rows.join('');
         }
     } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error loading guests', 'error');
+        console.error('Error loading guests:', error);
+        guestsTbody.innerHTML = '<tr class="no-data-row"><td colspan="5">Error loading guests</td></tr>';
+        showNotification('Error loading guests', 'error');
     }
 }
 
-// Display guests in table
-function displayGuests(guests) {
-    guestsTbody.innerHTML = '';
-    
-    if (guests.length === 0) {
-        guestsTbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem;">No guests found</td></tr>';
-        return;
+function openForm(guestId = null) {
+    editingGuestId = guestId;
+    const formTitle = document.getElementById('form-title');
+    const guestId_input = document.getElementById('guest-id');
+    const guestName = document.getElementById('guest-name');
+    const guestEmail = document.getElementById('guest-email');
+    const guestPhone = document.getElementById('guest-phone');
+
+    if (guestId) {
+        formTitle.textContent = 'Edit Guest';
+        loadGuestData(guestId).then(guest => {
+            guestId_input.value = guest.id;
+            guestName.value = ((guest.first_name || '') + ' ' + (guest.last_name || '')).trim();
+            guestEmail.value = guest.email || '';
+            guestPhone.value = guest.phone || '';
+        });
+    } else {
+        formTitle.textContent = 'Add Guest';
+        guestId_input.value = '';
+        guestForm.reset();
     }
-    
-    guests.forEach(guest => {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${guest.id}</td>
-            <td>${guest.first_name}</td>
-            <td>${guest.last_name}</td>
-            <td>${guest.email}</td>
-            <td>${guest.phone}</td>
-            <td>${guest.city || '-'}</td>
-            <td>${guest.country || '-'}</td>
-            <td>
-                <button class="btn btn-edit" onclick="editGuest(${guest.id})">Edit</button>
-                <button class="btn btn-danger" onclick="deleteGuest(${guest.id})">Delete</button>
-            </td>
-        `;
-        guestsTbody.appendChild(row);
-    });
+
+    guestFormModal.classList.remove('hidden');
 }
 
-// Handle add guest
-async function handleAddGuest(e) {
+function closeForm() {
+    guestFormModal.classList.add('hidden');
+    guestForm.reset();
+    editingGuestId = null;
+}
+
+async function loadGuestData(guestId) {
+    const response = await apiRequest(`/guests/${guestId}`);
+    return response.data || response;
+}
+
+async function handleSaveGuest(e) {
     e.preventDefault();
-    
-    const guestData = {
-        first_name: document.getElementById('first-name').value,
-        last_name: document.getElementById('last-name').value,
-        email: document.getElementById('email').value,
-        phone: document.getElementById('phone').value,
-        address: document.getElementById('address').value,
-        city: document.getElementById('city').value,
-        country: document.getElementById('country').value
-    };
-    
-    try {
-        const response = await fetch(GUESTS_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(guestData)
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Guest added successfully!', 'success');
-            guestForm.reset();
-            loadGuests();
-        } else {
-            showMessage(data.message || 'Error adding guest', 'error');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error adding guest', 'error');
-    }
-}
 
-// Edit guest
-async function editGuest(id) {
-    try {
-        const response = await fetch(`${GUESTS_URL}/${id}`);
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            const guest = data.data;
-            document.getElementById('first-name').value = guest.first_name;
-            document.getElementById('last-name').value = guest.last_name;
-            document.getElementById('email').value = guest.email;
-            document.getElementById('phone').value = guest.phone;
-            document.getElementById('address').value = guest.address || '';
-            document.getElementById('city').value = guest.city || '';
-            document.getElementById('country').value = guest.country || '';
-            
-            // Change form submit to update
-            guestForm.onsubmit = async (e) => {
-                e.preventDefault();
-                await updateGuest(id);
-            };
-            
-            // Change button text
-            const submitBtn = guestForm.querySelector('button[type="submit"]');
-            submitBtn.textContent = 'Update Guest';
-            
-            window.scrollTo(0, 0);
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error loading guest details', 'error');
-    }
-}
+    const guestId = document.getElementById('guest-id').value;
+    const name = document.getElementById('guest-name').value;
+    const email = document.getElementById('guest-email').value;
+    const phone = document.getElementById('guest-phone').value;
 
-// Update guest
-async function updateGuest(id) {
-    const guestData = {
-        first_name: document.getElementById('first-name').value,
-        last_name: document.getElementById('last-name').value,
-        email: document.getElementById('email').value,
-        phone: document.getElementById('phone').value,
-        address: document.getElementById('address').value,
-        city: document.getElementById('city').value,
-        country: document.getElementById('country').value
-    };
-    
-    try {
-        const response = await fetch(`${GUESTS_URL}/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(guestData)
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Guest updated successfully!', 'success');
-            guestForm.reset();
-            guestForm.onsubmit = handleAddGuest;
-            document.querySelector('button[type="submit"]').textContent = 'Add Guest';
-            loadGuests();
-        } else {
-            showMessage(data.message || 'Error updating guest', 'error');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error updating guest', 'error');
-    }
-}
-
-// Delete guest
-async function deleteGuest(id) {
-    if (!confirm('Are you sure you want to delete this guest?')) {
+    if (!name || !email || !phone) {
+        showNotification('Please fill in all required fields', 'error');
         return;
     }
-    
+
+    if (!isValidEmail(email)) {
+        showNotification('Please enter a valid email address', 'error');
+        return;
+    }
+
+    // Split name into first and last
+    const parts = name.trim().split(/\s+/);
+    const first_name = parts.shift() || '';
+    const last_name = parts.join(' ') || '';
+    const data = { first_name, last_name, email, phone };
+
     try {
-        const response = await fetch(`${GUESTS_URL}/${id}`, {
-            method: 'DELETE'
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Guest deleted successfully!', 'success');
-            loadGuests();
+        let response;
+        if (guestId) {
+            response = await apiRequest(`/guests/${guestId}`, 'PUT', data);
+            showNotification('Guest updated successfully', 'success');
         } else {
-            showMessage(data.message || 'Error deleting guest', 'error');
+            response = await apiRequest('/guests', 'POST', data);
+            showNotification('Guest added successfully', 'success');
         }
+
+        closeForm();
+        loadGuests();
     } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error deleting guest', 'error');
+        console.error('Error saving guest:', error);
+        showNotification('Error saving guest', 'error');
     }
 }
 
-// Show message
-function showMessage(message, type) {
-    messageDiv.textContent = message;
-    messageDiv.className = `message ${type}`;
-    
-    setTimeout(() => {
-        messageDiv.className = 'message';
-    }, 3000);
+function editGuest(guestId) {
+    openForm(guestId);
+}
+
+function deleteGuest(guestId) {
+    deleteGuestId = guestId;
+    document.getElementById('delete-message').textContent = 'Are you sure you want to delete this guest?';
+    deleteModal.classList.remove('hidden');
+}
+
+function closeDeleteModal() {
+    deleteModal.classList.add('hidden');
+    deleteGuestId = null;
+}
+
+async function confirmDelete() {
+    if (!deleteGuestId) return;
+
+    try {
+        await apiRequest(`/guests/${deleteGuestId}`, 'DELETE');
+        showNotification('Guest deleted successfully', 'success');
+        closeDeleteModal();
+        loadGuests();
+    } catch (error) {
+        console.error('Error deleting guest:', error);
+        showNotification('Error deleting guest', 'error');
+    }
 }

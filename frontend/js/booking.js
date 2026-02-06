@@ -1,37 +1,50 @@
-// API URLs
-const API_BASE = '/api';
-const BOOKINGS_URL = `${API_BASE}/bookings`;
-const GUESTS_URL = `${API_BASE}/guests`;
-const ROOMS_URL = `${API_BASE}/rooms`;
-
-// DOM Elements
-const bookingForm = document.getElementById('booking-form');
-const messageDiv = document.getElementById('message');
-const bookingsTbody = document.getElementById('bookings-tbody');
-const guestSelect = document.getElementById('guest-id');
-const roomSelect = document.getElementById('room-id');
-
-// Cache for data
+// Bookings Management
+let editingBookingId = null;
 let guestsCache = [];
 let roomsCache = [];
+
+// DOM Elements
+const addBookingBtn = document.getElementById('add-booking-btn');
+const bookingFormModal = document.getElementById('booking-form-modal');
+const bookingForm = document.getElementById('booking-form');
+const closeFormBtn = document.getElementById('close-form');
+const cancelFormBtn = document.getElementById('cancel-form');
+const bookingsTbody = document.getElementById('bookings-tbody');
+const deleteModal = document.getElementById('delete-modal');
+const confirmDeleteBtn = document.getElementById('confirm-delete');
+const cancelDeleteBtn = document.getElementById('cancel-delete');
+
+let deleteBookingId = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     loadGuests();
     loadRooms();
     loadBookings();
-    bookingForm.addEventListener('submit', handleAddBooking);
+    setupEventListeners();
 });
+
+function setupEventListeners() {
+    addBookingBtn.addEventListener('click', () => openForm());
+    bookingForm.addEventListener('submit', handleSaveBooking);
+    closeFormBtn.addEventListener('click', () => closeForm());
+    cancelFormBtn.addEventListener('click', () => closeForm());
+    cancelDeleteBtn.addEventListener('click', () => closeDeleteModal());
+    confirmDeleteBtn.addEventListener('click', () => confirmDelete());
+}
 
 // Load all guests
 async function loadGuests() {
     try {
-        const response = await fetch(GUESTS_URL);
-        const data = await response.json();
+        const response = await apiRequest('/guests');
+        guestsCache = response.data || response;
+        const guestSelect = document.getElementById('guest-id');
         
-        if (data.status === 'success') {
-            guestsCache = data.data || [];
-            populateGuestSelect();
+        if (Array.isArray(guestsCache) && guestsCache.length > 0) {
+            guestSelect.innerHTML = '<option value="">Select Guest</option>';
+                guestSelect.innerHTML += guestsCache.map(guest => 
+                    `<option value="${guest.id}">${(guest.first_name || '') + ' ' + (guest.last_name || '')}</option>`
+                ).join('');
         }
     } catch (error) {
         console.error('Error loading guests:', error);
@@ -41,241 +54,168 @@ async function loadGuests() {
 // Load all rooms
 async function loadRooms() {
     try {
-        const response = await fetch(ROOMS_URL);
-        const data = await response.json();
+        const response = await apiRequest('/rooms');
+        roomsCache = response.data || response;
+        const roomSelect = document.getElementById('room-id');
         
-        if (data.status === 'success') {
-            roomsCache = data.data || [];
-            populateRoomSelect();
+        if (Array.isArray(roomsCache) && roomsCache.length > 0) {
+            roomSelect.innerHTML = '<option value="">Select Room</option>';
+                roomSelect.innerHTML += roomsCache.map(room => 
+                    `<option value="${room.id}">${room.room_number} - ${room.room_type} (${formatCurrency(room.price_per_night || 0)})</option>`
+                ).join('');
         }
     } catch (error) {
         console.error('Error loading rooms:', error);
     }
 }
 
-// Populate guest select
-function populateGuestSelect() {
-    guestSelect.innerHTML = '<option value="">Select Guest</option>';
-    guestsCache.forEach(guest => {
-        const option = document.createElement('option');
-        option.value = guest.id;
-        option.textContent = `${guest.first_name} ${guest.last_name} (${guest.email})`;
-        guestSelect.appendChild(option);
-    });
-}
-
-// Populate room select
-function populateRoomSelect() {
-    roomSelect.innerHTML = '<option value="">Select Room</option>';
-    roomsCache.forEach(room => {
-        const option = document.createElement('option');
-        option.value = room.id;
-        option.textContent = `Room ${room.room_number} - ${room.room_type} ($${parseFloat(room.price_per_night).toFixed(2)}/night)`;
-        roomSelect.appendChild(option);
-    });
-}
-
 // Load all bookings
 async function loadBookings() {
     try {
-        const response = await fetch(BOOKINGS_URL);
-        const data = await response.json();
+        const response = await apiRequest('/bookings');
+        const bookings = response.data || response;
         
-        if (data.status === 'success') {
-            displayBookings(data.data || []);
-        } else {
-            showMessage('Error loading bookings', 'error');
+        if (!Array.isArray(bookings) || bookings.length === 0) {
+            bookingsTbody.innerHTML = '<tr class="no-data-row"><td colspan="7">No bookings found</td></tr>';
+            return;
         }
+
+            bookingsTbody.innerHTML = bookings.map(booking => {
+                const guest = guestsCache.find(g => g.id === booking.guest_id);
+                const room = roomsCache.find(r => r.id === booking.room_id);
+                const guestName = guest ? ((guest.first_name || '') + ' ' + (guest.last_name || '')) : 'Unknown Guest';
+                const roomNumber = room ? room.room_number : 'Unknown Room';
+            
+                return `
+                    <tr>
+                        <td>${booking.id}</td>
+                        <td>${guestName}</td>
+                        <td>${roomNumber}</td>
+                        <td>${formatDate(booking.check_in_date)}</td>
+                        <td>${formatDate(booking.check_out_date)}</td>
+                        <td><span class="badge status-${booking.status}">${booking.status}</span></td>
+                        <td class="actions">
+                            <button class="btn btn-sm btn-info" onclick="editBooking(${booking.id})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteBooking(${booking.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
     } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error loading bookings', 'error');
+        console.error('Error loading bookings:', error);
+        bookingsTbody.innerHTML = '<tr class="no-data-row"><td colspan="7">Error loading bookings</td></tr>';
+        showNotification('Error loading bookings', 'error');
     }
 }
 
-// Get guest name by ID
-function getGuestName(guestId) {
-    const guest = guestsCache.find(g => g.id === guestId);
-    return guest ? `${guest.first_name} ${guest.last_name}` : 'Unknown';
-}
+function openForm(bookingId = null) {
+    editingBookingId = bookingId;
+    const formTitle = document.getElementById('form-title');
+    const bookingId_input = document.getElementById('booking-id');
+    const guestId = document.getElementById('guest-id');
+    const roomId = document.getElementById('room-id');
+    const checkIn = document.getElementById('check-in');
+    const checkOut = document.getElementById('check-out');
+    const status = document.getElementById('status');
 
-// Get room number by ID
-function getRoomNumber(roomId) {
-    const room = roomsCache.find(r => r.id === roomId);
-    return room ? room.room_number : 'Unknown';
-}
-
-// Display bookings in table
-function displayBookings(bookings) {
-    bookingsTbody.innerHTML = '';
-    
-    if (bookings.length === 0) {
-        bookingsTbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 2rem;">No bookings found</td></tr>';
-        return;
+    if (bookingId) {
+        formTitle.textContent = 'Edit Booking';
+        loadBookingData(bookingId).then(booking => {
+            bookingId_input.value = booking.id;
+            guestId.value = booking.guest_id;
+            roomId.value = booking.room_id;
+                checkIn.value = booking.check_in_date;
+                checkOut.value = booking.check_out_date;
+            status.value = booking.status || 'pending';
+        });
+    } else {
+        formTitle.textContent = 'Create Booking';
+        bookingId_input.value = '';
+        bookingForm.reset();
+        status.value = 'confirmed';
     }
-    
-    bookings.forEach(booking => {
-        const statusClass = `status-${booking.status}`;
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td>${booking.id}</td>
-            <td>${getGuestName(booking.guest_id)}</td>
-            <td>${getRoomNumber(booking.room_id)}</td>
-            <td>${booking.check_in_date}</td>
-            <td>${booking.check_out_date}</td>
-            <td>${booking.number_of_guests}</td>
-            <td>$${parseFloat(booking.total_price).toFixed(2)}</td>
-            <td><span class="status-badge ${statusClass}">${booking.status}</span></td>
-            <td>
-                <button class="btn btn-edit" onclick="editBooking(${booking.id})">Edit</button>
-                <button class="btn btn-danger" onclick="deleteBooking(${booking.id})">Delete</button>
-            </td>
-        `;
-        bookingsTbody.appendChild(row);
-    });
+
+    bookingFormModal.classList.remove('hidden');
 }
 
-// Handle add booking
-async function handleAddBooking(e) {
+function closeForm() {
+    bookingFormModal.classList.add('hidden');
+    bookingForm.reset();
+    editingBookingId = null;
+}
+
+async function loadBookingData(bookingId) {
+    const response = await apiRequest(`/bookings/${bookingId}`);
+    return response.data || response;
+}
+
+async function handleSaveBooking(e) {
     e.preventDefault();
-    
-    const bookingData = {
-        guest_id: parseInt(document.getElementById('guest-id').value),
-        room_id: parseInt(document.getElementById('room-id').value),
-        check_in_date: document.getElementById('check-in-date').value,
-        check_out_date: document.getElementById('check-out-date').value,
-        number_of_guests: parseInt(document.getElementById('number-of-guests').value),
-        status: document.getElementById('status').value,
-        notes: document.getElementById('notes').value
-    };
-    
-    if (!bookingData.guest_id) {
-        showMessage('Please select a guest', 'error');
+
+    const bookingId = document.getElementById('booking-id').value;
+    const guest_id = parseInt(document.getElementById('guest-id').value);
+    const room_id = parseInt(document.getElementById('room-id').value);
+    const check_in = document.getElementById('check-in').value;
+    const check_out = document.getElementById('check-out').value;
+    const status = document.getElementById('status').value;
+
+    if (!guest_id || !room_id || !check_in || !check_out) {
+        showNotification('Please fill in all required fields', 'error');
         return;
     }
-    
-    if (!bookingData.room_id) {
-        showMessage('Please select a room', 'error');
+
+    if (new Date(check_out) <= new Date(check_in)) {
+        showNotification('Check-out date must be after check-in date', 'error');
         return;
     }
-    
+
+    // Backend expects check_in_date, check_out_date, number_of_guests
+    const data = { guest_id, room_id, check_in_date: check_in, check_out_date: check_out, number_of_guests: 1, status };
+
     try {
-        const response = await fetch(BOOKINGS_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(bookingData)
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Booking created successfully!', 'success');
-            bookingForm.reset();
-            loadBookings();
+        let response;
+        if (bookingId) {
+            response = await apiRequest(`/bookings/${bookingId}`, 'PUT', data);
+            showNotification('Booking updated successfully', 'success');
         } else {
-            showMessage(data.message || 'Error creating booking', 'error');
+            response = await apiRequest('/bookings', 'POST', data);
+            showNotification('Booking created successfully', 'success');
         }
+
+        closeForm();
+        loadBookings();
     } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error creating booking', 'error');
+        console.error('Error saving booking:', error);
+        showNotification('Error saving booking', 'error');
     }
 }
 
-// Edit booking
-async function editBooking(id) {
-    try {
-        const response = await fetch(`${BOOKINGS_URL}/${id}`);
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            const booking = data.data;
-            document.getElementById('guest-id').value = booking.guest_id;
-            document.getElementById('room-id').value = booking.room_id;
-            document.getElementById('check-in-date').value = booking.check_in_date;
-            document.getElementById('check-out-date').value = booking.check_out_date;
-            document.getElementById('number-of-guests').value = booking.number_of_guests;
-            document.getElementById('status').value = booking.status;
-            document.getElementById('notes').value = booking.notes || '';
-            
-            // Change form submit to update
-            bookingForm.onsubmit = async (e) => {
-                e.preventDefault();
-                await updateBooking(id);
-            };
-            
-            // Change button text
-            const submitBtn = bookingForm.querySelector('button[type="submit"]');
-            submitBtn.textContent = 'Update Booking';
-            
-            window.scrollTo(0, 0);
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error loading booking details', 'error');
-    }
+function editBooking(bookingId) {
+    openForm(bookingId);
 }
 
-// Update booking
-async function updateBooking(id) {
-    const bookingData = {
-        guest_id: parseInt(document.getElementById('guest-id').value),
-        room_id: parseInt(document.getElementById('room-id').value),
-        check_in_date: document.getElementById('check-in-date').value,
-        check_out_date: document.getElementById('check-out-date').value,
-        number_of_guests: parseInt(document.getElementById('number-of-guests').value),
-        status: document.getElementById('status').value,
-        notes: document.getElementById('notes').value
-    };
-    
-    try {
-        const response = await fetch(`${BOOKINGS_URL}/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(bookingData)
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Booking updated successfully!', 'success');
-            bookingForm.reset();
-            bookingForm.onsubmit = handleAddBooking;
-            document.querySelector('button[type="submit"]').textContent = 'Create Booking';
-            loadBookings();
-        } else {
-            showMessage(data.message || 'Error updating booking', 'error');
-        }
-    } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error updating booking', 'error');
-    }
+function deleteBooking(bookingId) {
+    deleteBookingId = bookingId;
+    document.getElementById('delete-message').textContent = 'Are you sure you want to delete this booking?';
+    deleteModal.classList.remove('hidden');
 }
 
-// Delete booking
-async function deleteBooking(id) {
-    if (!confirm('Are you sure you want to delete this booking?')) {
-        return;
-    }
-    
+function closeDeleteModal() {
+    deleteModal.classList.add('hidden');
+    deleteBookingId = null;
+}
+
+async function confirmDelete() {
+    if (!deleteBookingId) return;
+
     try {
-        const response = await fetch(`${BOOKINGS_URL}/${id}`, {
-            method: 'DELETE'
-        });
-        
-        const data = await response.json();
-        
-        if (data.status === 'success') {
-            showMessage('Booking deleted successfully!', 'success');
-            loadBookings();
-        } else {
-            showMessage(data.message || 'Error deleting booking', 'error');
-        }
+        await apiRequest(`/bookings/${deleteBookingId}`, 'DELETE');
+        showNotification('Booking deleted successfully', 'success');
+        closeDeleteModal();
+        loadBookings();
     } catch (error) {
-        console.error('Error:', error);
-        showMessage('Error deleting booking', 'error');
+        console.error('Error deleting booking:', error);
+        showNotification('Error deleting booking', 'error');
     }
 }
 

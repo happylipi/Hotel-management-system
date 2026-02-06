@@ -80,8 +80,35 @@
             }
         }
 
+        // Add click handlers to stat cards
+        function setupCardClickHandlers() {
+            document.getElementById('guests-stat').addEventListener('click', () => {
+                window.location.href = '/guests';
+            });
+            
+            document.getElementById('rooms-stat').addEventListener('click', () => {
+                window.location.href = '/rooms';
+            });
+            
+            document.getElementById('bookings-stat').addEventListener('click', () => {
+                window.location.href = '/bookings';
+            });
+            
+            document.getElementById('available-stat').addEventListener('click', () => {
+                window.location.href = '/rooms';
+            });
+            
+            // Add cursor pointer to stat cards
+            document.querySelectorAll('.stat-card').forEach(card => {
+                card.style.cursor = 'pointer';
+            });
+        }
+
         // Load dashboard on page load
-        window.addEventListener('load', loadDashboard);
+        window.addEventListener('load', () => {
+            loadDashboard();
+            setupCardClickHandlers();
+        });
     </script>
 </body>
 </html>

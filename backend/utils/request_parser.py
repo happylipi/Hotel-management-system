@@ -1,20 +1,29 @@
 import json
 from flask import request
 
-def extract_json():
-    """Extract and parse JSON from request body."""
+def extract_json(raw_body=None):
+    """Parse JSON from Flask request or raw body and return dict.
+    
+    If raw_body is provided, parse it. Otherwise, get JSON from Flask request.
+    This function is backwards-compatible.
+    """
+    # If raw_body is provided, use it
+    if raw_body is not None:
+        # If already dict-like, return
+        if isinstance(raw_body, dict):
+            return raw_body
+        try:
+            if isinstance(raw_body, bytes):
+                raw_body = raw_body.decode('utf-8')
+            return json.loads(raw_body) if raw_body else {}
+        except Exception:
+            return {}
+    
+    # Otherwise, get from Flask request
     try:
-        data = request.get_json()
-        return data if data else {}
-    except Exception as e:
+        return request.get_json(force=True, silent=True) or {}
+    except Exception:
         return {}
-
-def get_request_data():
-    """Get request data from JSON or form data."""
-    if request.is_json:
-        return extract_json()
-    else:
-        return request.form.to_dict()
 
 def validate_required_fields(data, required_fields):
     """Validate that all required fields are present in data."""

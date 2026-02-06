@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">🏨 Hotel Management System</div>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link active" data-page="dashboard">Dashboard</a></li>
+                <li><a href="pages/guests.html" class="nav-link" data-page="guests">Guests</a></li>
+                <li><a href="pages/rooms.html" class="nav-link" data-page="rooms">Rooms</a></li>
+                <li><a href="pages/bookings.html" class="nav-link" data-page="bookings">Bookings</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="header">
+            <h1>Hotel Management Dashboard</h1>
+            <p>Manage guests, rooms, and bookings efficiently</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Guests Card -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2>👥 Guests</h2>
+                </div>
+                <div class="card-body">
+                    <div class="stat-number" id="guest-count">0</div>
+                    <p class="stat-label">Total Guests</p>
+                    <a href="pages/guests.html" class="btn btn-primary">Manage Guests</a>
+                </div>
+            </div>
+
+            <!-- Rooms Card -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2>🛏️ Rooms</h2>
+                </div>
+                <div class="card-body">
+                    <div class="stat-number" id="room-count">0</div>
+                    <p class="stat-label">Total Rooms</p>
+                    <div class="stat-subtext">
+                        <span id="available-rooms">0</span> Available
+                    </div>
+                    <a href="pages/rooms.html" class="btn btn-primary">Manage Rooms</a>
+                </div>
+            </div>
+
+            <!-- Bookings Card -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2>📅 Bookings</h2>
+                </div>
+                <div class="card-body">
+                    <div class="stat-number" id="booking-count">0</div>
+                    <p class="stat-label">Total Bookings</p>
+                    <div class="stat-subtext">
+                        <span id="active-bookings">0</span> Confirmed
+                    </div>
+                    <a href="pages/bookings.html" class="btn btn-primary">Manage Bookings</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Bookings Section -->
+        <section class="recent-section">
+            <h2>📋 Recent Bookings</h2>
+            <div id="recent-bookings-list" class="bookings-list">
+                <p class="no-data">Loading recent bookings...</p>
+            </div>
+        </section>
+
+        <!-- Quick Stats -->
+        <section class="stats-section">
+            <h2>📊 Quick Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-title">Occupancy Rate</div>
+                    <div class="stat-value" id="occupancy-rate">0%</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">Revenue (This Month)</div>
+                    <div class="stat-value" id="monthly-revenue">$0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-title">Average Booking Length</div>
+                    <div class="stat-value" id="avg-booking-length">0 nights</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

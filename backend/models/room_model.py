@@ -1,4 +1,5 @@
 from backend.database.db import execute_query, execute_update
+import sqlite3
 
 class Room:
     def __init__(self, room_number, room_type, capacity, price_per_night, status='available', description=None, id=None):
@@ -12,26 +13,33 @@ class Room:
 
     def save(self):
         """Save room to database (insert or update)."""
-        if self.id:
-            # Update existing room
-            query = """
-                UPDATE rooms 
-                SET room_number = ?, room_type = ?, capacity = ?, price_per_night = ?, 
-                    status = ?, description = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            """
-            execute_update(query, (self.room_number, self.room_type, self.capacity, self.price_per_night,
-                                 self.status, self.description, self.id))
-            return self.id
-        else:
-            # Insert new room
-            query = """
-                INSERT INTO rooms (room_number, room_type, capacity, price_per_night, status, description)
-                VALUES (?, ?, ?, ?, ?, ?)
-            """
-            self.id = execute_update(query, (self.room_number, self.room_type, self.capacity, 
-                                            self.price_per_night, self.status, self.description))
-            return self.id
+        try:
+            if self.id:
+                # Update existing room
+                query = """
+                    UPDATE rooms 
+                    SET room_number = ?, room_type = ?, capacity = ?, price_per_night = ?, 
+                        status = ?, description = ?, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """
+                execute_update(query, (self.room_number, self.room_type, self.capacity, self.price_per_night,
+                                     self.status, self.description, self.id))
+                return self.id
+            else:
+                # Insert new room
+                query = """
+                    INSERT INTO rooms (room_number, room_type, capacity, price_per_night, status, description)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """
+                self.id = execute_update(query, (self.room_number, self.room_type, self.capacity, 
+                                                self.price_per_night, self.status, self.description))
+                return self.id
+        except sqlite3.IntegrityError as e:
+            if 'UNIQUE constraint failed: rooms.room_number' in str(e):
+                raise ValueError(f"Room number '{self.room_number}' already exists")
+            raise ValueError(f"Database integrity error: {str(e)}")
+        except Exception as e:
+            raise ValueError(f"Error saving room: {str(e)}")
 
     def delete(self):
         """Delete room from database."""

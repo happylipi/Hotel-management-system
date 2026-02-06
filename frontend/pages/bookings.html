@@ -4,93 +4,122 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bookings - Hotel Management System</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
     <nav class="navbar">
-        <div class="container">
-            <h1 class="logo">Hotel Manager</h1>
-            <ul class="nav-links">
-                <li><a href="/" class="nav-link">Home</a></li>
-                <li><a href="/guests" class="nav-link">Guests</a></li>
-                <li><a href="/rooms" class="nav-link">Rooms</a></li>
-                <li><a href="/bookings" class="nav-link active">Bookings</a></li>
+        <div class="nav-container">
+            <div class="nav-brand">🏨 Hotel Management System</div>
+            <ul class="nav-menu">
+                <li><a href="../index.html" class="nav-link">Dashboard</a></li>
+                <li><a href="guests.html" class="nav-link">Guests</a></li>
+                <li><a href="rooms.html" class="nav-link">Rooms</a></li>
+                <li><a href="bookings.html" class="nav-link active">Bookings</a></li>
             </ul>
         </div>
     </nav>
 
     <div class="container">
-        <div class="page-section">
-            <h2>Booking Management</h2>
-            
-            <div class="form-section">
-                <h3>Create New Booking</h3>
-                <form id="booking-form">
+        <header class="header">
+            <h1>Bookings Management</h1>
+            <p>Create and manage room bookings</p>
+        </header>
+
+        <!-- Add Booking Button -->
+        <div class="action-bar">
+            <button class="btn btn-success" id="add-booking-btn">+ Create Booking</button>
+        </div>
+
+        <!-- Add/Edit Booking Form -->
+        <div id="booking-form-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="form-title">Create Booking</h2>
+                    <button class="close-btn" id="close-form">&times;</button>
+                </div>
+                <form id="booking-form" class="form">
+                    <input type="hidden" id="booking-id">
+                    
                     <div class="form-group">
                         <label for="guest-id">Guest *</label>
                         <select id="guest-id" required>
                             <option value="">Select Guest</option>
                         </select>
                     </div>
+
                     <div class="form-group">
                         <label for="room-id">Room *</label>
                         <select id="room-id" required>
                             <option value="">Select Room</option>
                         </select>
                     </div>
+
                     <div class="form-group">
-                        <label for="check-in-date">Check-in Date *</label>
-                        <input type="date" id="check-in-date" required>
+                        <label for="check-in">Check-in Date *</label>
+                        <input type="date" id="check-in" required>
                     </div>
+
                     <div class="form-group">
-                        <label for="check-out-date">Check-out Date *</label>
-                        <input type="date" id="check-out-date" required>
+                        <label for="check-out">Check-out Date *</label>
+                        <input type="date" id="check-out" required>
                     </div>
+
                     <div class="form-group">
-                        <label for="number-of-guests">Number of Guests *</label>
-                        <input type="number" id="number-of-guests" min="1" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="status">Status</label>
-                        <select id="status">
+                        <label for="status">Status *</label>
+                        <select id="status" required>
                             <option value="pending">Pending</option>
                             <option value="confirmed">Confirmed</option>
                             <option value="cancelled">Cancelled</option>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label for="notes">Notes</label>
-                        <textarea id="notes" rows="3"></textarea>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Booking</button>
+                        <button type="button" class="btn btn-secondary" id="cancel-form">Cancel</button>
                     </div>
-                    <button type="submit" class="btn btn-primary">Create Booking</button>
-                    <button type="reset" class="btn btn-secondary">Clear</button>
                 </form>
             </div>
+        </div>
 
-            <div class="table-section">
-                <h3>Booking List</h3>
-                <div id="message" class="message"></div>
-                <table id="bookings-table" class="data-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Guest</th>
-                            <th>Room</th>
-                            <th>Check-in</th>
-                            <th>Check-out</th>
-                            <th>Guests</th>
-                            <th>Total Price</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="bookings-tbody">
-                    </tbody>
-                </table>
+        <!-- Bookings Table -->
+        <div class="table-container">
+            <h2>All Bookings</h2>
+            <table id="bookings-table" class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Guest</th>
+                        <th>Room</th>
+                        <th>Check-in</th>
+                        <th>Check-out</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="bookings-tbody">
+                    <tr class="no-data-row">
+                        <td colspan="7">Loading bookings...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal hidden">
+        <div class="modal-content small">
+            <div class="modal-header">
+                <h2>Confirm Delete</h2>
+            </div>
+            <p id="delete-message"></p>
+            <div class="form-actions">
+                <button class="btn btn-danger" id="confirm-delete">Delete</button>
+                <button class="btn btn-secondary" id="cancel-delete">Cancel</button>
             </div>
         </div>
     </div>
 
-    <script src="js/booking.js"></script>
+    <script src="../js/common.js"></script>
+    <script src="../js/booking.js"></script>
 </body>
 </html>

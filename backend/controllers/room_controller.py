@@ -22,17 +22,22 @@ def create_room(request_data):
     except ValueError:
         return response_builder.bad_request("Capacity and price must be numeric values")
     
-    room = Room(
-        room_number=str(request_data['room_number']),
-        room_type=request_data['room_type'],
-        capacity=capacity,
-        price_per_night=price,
-        status=request_data.get('status', 'available'),
-        description=request_data.get('description')
-    )
-    
-    room.save()
-    return response_builder.created(room.to_dict(), "Room created successfully")
+    try:
+        room = Room(
+            room_number=str(request_data['room_number']),
+            room_type=request_data['room_type'],
+            capacity=capacity,
+            price_per_night=price,
+            status=request_data.get('status', 'available'),
+            description=request_data.get('description')
+        )
+        
+        room.save()
+        return response_builder.created(room.to_dict(), "Room created successfully")
+    except ValueError as e:
+        return response_builder.bad_request(str(e))
+    except Exception as e:
+        return response_builder.internal_error(f"Error creating room: {str(e)}")
 
 def get_room(room_id):
     """Get a room by ID."""
