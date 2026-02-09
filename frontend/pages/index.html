@@ -11,10 +11,10 @@
         <div class="container">
             <h1 class="logo">Hotel Manager</h1>
             <ul class="nav-links">
-                <li><a href="/" class="nav-link active">Home</a></li>
-                <li><a href="/guests" class="nav-link">Guests</a></li>
-                <li><a href="/rooms" class="nav-link">Rooms</a></li>
-                <li><a href="/bookings" class="nav-link">Bookings</a></li>
+                <li><a href="index.html" class="nav-link active">Home</a></li>
+                <li><a href="guests.html" class="nav-link">Guests</a></li>
+                <li><a href="rooms.html" class="nav-link">Rooms</a></li>
+                <li><a href="bookings.html" class="nav-link">Bookings</a></li>
             </ul>
         </div>
     </nav>
@@ -83,19 +83,19 @@
         // Add click handlers to stat cards
         function setupCardClickHandlers() {
             document.getElementById('guests-stat').addEventListener('click', () => {
-                window.location.href = '/guests';
+                window.location.href = 'guests.html';
             });
             
             document.getElementById('rooms-stat').addEventListener('click', () => {
-                window.location.href = '/rooms';
+                window.location.href = 'rooms.html';
             });
             
             document.getElementById('bookings-stat').addEventListener('click', () => {
-                window.location.href = '/bookings';
+                window.location.href = 'bookings.html';
             });
             
             document.getElementById('available-stat').addEventListener('click', () => {
-                window.location.href = '/rooms';
+                window.location.href = 'rooms.html';
             });
             
             // Add cursor pointer to stat cards

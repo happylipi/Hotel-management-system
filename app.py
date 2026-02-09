@@ -56,7 +56,9 @@ def create_app():
     
     @app.route('/<page>')
     def serve_page(page):
-        return send_from_directory(os.path.join(FRONTEND_DIR, 'pages'), f'{page}.html')
+        # Allow requests with or without the .html suffix (e.g. /rooms and /rooms.html)
+        filename = page if page.endswith('.html') else f'{page}.html'
+        return send_from_directory(os.path.join(FRONTEND_DIR, 'pages'), filename)
     
     return app
 

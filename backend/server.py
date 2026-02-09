@@ -10,6 +10,30 @@ app = Flask(__name__, template_folder='frontend/pages', static_folder='frontend'
 # Enable CORS for all routes
 CORS(app)
 
+# Serve frontend pages at common root paths to avoid 404s for /rooms.html, /bookings.html, etc.
+@app.route('/')
+def serve_root_index():
+    return app.send_static_file('index.html')
+
+@app.route('/index.html')
+def serve_index_html():
+    return app.send_static_file('index.html')
+
+@app.route('/guests.html')
+@app.route('/guests')
+def serve_guests():
+    return app.send_static_file('pages/guests.html')
+
+@app.route('/rooms.html')
+@app.route('/rooms')
+def serve_rooms():
+    return app.send_static_file('pages/rooms.html')
+
+@app.route('/bookings.html')
+@app.route('/bookings')
+def serve_bookings():
+    return app.send_static_file('pages/bookings.html')
+
 # Initialize database
 initialize_database()
 
